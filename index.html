@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Broadcast Lower-Third &amp; UP NEXT Studio (Offline)</title>
+  <style>
+    /* ===================================================================== */
+    /* 100% OFFLINE SELF-CONTAINED STUDIO STYLESHEET (NO EXTERNAL CDNs)      */
+    /* ===================================================================== */
+    :root {
+      --bg-950: #090b10;
+      --bg-900: #0f131a;
+      --bg-800: #171d27;
+      --bg-700: #232c3b;
+      --border-800: #1e293b;
+      --border-700: #334155;
+      --text-100: #f1f5f9;
+      --text-200: #e2e8f0;
+      --text-300: #cbd5e1;
+      --text-400: #94a3b8;
+      --text-500: #64748b;
+      --blue-500: #3b82f6;
+      --blue-600: #2563eb;
+      --indigo-600: #4f46e5;
+      --emerald-400: #34d399;
+      --rose-400: #fb7185;
+      --amber-400: #fbbf24;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-broadcast: "Bahnschrift Condensed", "Arial Narrow", "Roboto Condensed", "Impact", "Segoe UI", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-950);
+      color: var(--text-100);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-900); }
+    ::-webkit-scrollbar-thumb { background: var(--border-700); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    .hidden { display: none !important; }
+
+    /* Checkerboard for Transparent Preview */
+    .bg-checkerboard {
+      background-color: #111827;
+      background-image:
+        linear-gradient(45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(-45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1f2937 75%),
+        linear-gradient(-45deg, transparent 75%, #1f2937 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    /* ===================================================================== */
+    /* BROADCAST LOWER-THIRD & SEAMLESS FULL-WIDTH TICKER ENGINE             */
+    /* ===================================================================== */
+    .font-broadcast {
+      font-family: var(--font-broadcast);
+    }
+
+    @keyframes tickerScroll {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+
+    .lower-third-wrapper {
+      width: 100%;
+      max-width: 100%;
+      display: flex;
+      align-items: stretch;
+      margin: 0;
+      padding: 0;
+      box-shadow: 0 -6px 32px rgba(0, 0, 0, 0.55);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+      transform: translateY(0%);
+      opacity: 1;
+    }
+
+    .lower-third-wrapper.is-hidden {
+      transform: translateY(120%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .upnext-badge {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 32px;
+      position: relative;
+      z-index: 10;
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .upnext-badge::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+      transform: skewX(-20deg);
+      animation: badgeGlint 6s ease-in-out infinite;
+    }
+
+    @keyframes badgeGlint {
+      0%, 80% { left: -100%; }
+      100% { left: 200%; }
+    }
+
+    .upnext-text {
+      font-family: var(--font-broadcast);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .ticker-viewport {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+
+    .ticker-edge-left,
+    .ticker-edge-right {
+      pointer-events: none;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 10;
+    }
+    .ticker-edge-left { left: 0; width: 24px; }
+    .ticker-edge-right { display: none; }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      will-change: transform;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      animation: tickerScroll var(--ticker-duration, 25s) linear infinite;
+    }
+
+    .ticker-track.paused {
+      animation-play-state: paused;
+    }
+
+    .ticker-half {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ===================================================================== */
+    /* DISPLAY-ONLY FULL-WIDTH MODE (?mode=display)                          */
+    /* ===================================================================== */
+    #displayOnlyRoot {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      user-select: none;
+      background: transparent;
+    }
+
+    #displayHoverControls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 50;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      background: rgba(15, 19, 26, 0.92);
+      border: 1px solid var(--border-700);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    #displayOnlyRoot:hover #displayHoverControls {
+      opacity: 1;
+    }
+
+    #externalLowerThirdContainer {
+      width: 100vw;
+      max-width: 100vw;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* ===================================================================== */
+    /* STUDIO LAYOUT & COMPONENTS                                            */
+    /* ===================================================================== */
+    #studioRoot {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .studio-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 19, 26, 0.96);
+      border-bottom: 1px solid rgba(30, 41, 59, 0.9);
+      padding: 12px 20px;
+    }
+
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue-600), var(--indigo-600));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-400);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .pill-live {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--emerald-400);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .pill-hidden {
+      background: rgba(51, 65, 85, 0.45);
+      color: var(--text-400);
+      border: 1px solid rgba(71, 85, 105, 0.5);
+    }
+
+    .pill-offline {
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.32);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      display: inline-block;
+    }
+
+    .dot-pulse {
+      background: var(--emerald-400);
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+      color: var(--text-100);
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .btn-xs { padding: 5px 8px; font-size: 11px; border-radius: 8px; }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--blue-600), var(--indigo-600));
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+
+    .btn-secondary {
+      background: var(--bg-800);
+      border-color: var(--border-700);
+      color: var(--text-200);
+    }
+    .btn-secondary:hover { background: var(--bg-700); }
+
+    .btn-danger-soft {
+      background: rgba(225, 29, 72, 0.18);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+    }
+    .btn-danger-soft:hover { background: rgba(225, 29, 72, 0.28); }
+
+    .btn-emerald-soft {
+      background: rgba(5, 150, 105, 0.18);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+    .btn-emerald-soft:hover { background: rgba(5, 150, 105, 0.28); }
+
+    .btn-blue-soft {
+      background: rgba(37, 99, 235, 0.2);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+    .btn-blue-soft:hover { background: rgba(37, 99, 235, 0.32); }
+
+    .btn-blue-solid {
+      background: var(--blue-600);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .btn-blue-solid:hover { background: var(--blue-500); }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-400);
+      padding: 5px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--bg-800); color: #ffffff; }
+    .icon-btn.danger:hover { background: rgba(244, 63, 94, 0.14); color: var(--rose-400); }
+    .icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* Main Workspace */
+    .studio-main {
+      flex: 1;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--bg-900);
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Monitor Section */
+    .monitor-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .monitor-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-400);
+    }
+
+    .bg-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--bg-950);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border-800);
+    }
+
+    .preview-bg-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      background: transparent;
+      color: var(--text-400);
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .preview-bg-btn:hover { color: #ffffff; }
+    .preview-bg-btn.active {
+      background: var(--blue-600);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* True 1920px Edge-to-Edge Stage (Zero Horizontal Letterboxing) */
+    #previewCanvas {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      margin: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-700);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+      transition: background-color 0.25s ease;
+    }
+
+    @media (max-width: 768px) {
+      #previewCanvas {
+        height: 210px;
+      }
+    }
+
+    #virtualStage {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: bottom left;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    #previewLowerThirdContainer {
+      position: relative;
+      z-index: 20;
+      width: 1920px;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* 3-Column Control Deck */
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    @media (max-width: 1100px) {
+      .control-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-800);
+      padding-bottom: 12px;
+      gap: 8px;
+    }
+
+    .panel-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+    }
+
+    /* Form Controls */
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-300);
+      margin-bottom: 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input,
+    .select-input,
+    .num-input {
+      background: var(--bg-950);
+      border: 1px solid var(--border-700);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 13px;
+      color: #ffffff;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .text-input { flex: 1; min-width: 0; }
+    .text-input::placeholder { color: var(--text-500); }
+    .text-input:focus,
+    .select-input:focus,
+    .num-input:focus {
+      border-color: var(--blue-500);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    }
+
+    .select-input {
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .num-input {
+      width: 56px;
+      padding: 3px 6px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #93c5fd;
+      border-radius: 7px;
+    }
+
+    .helper-text {
+      margin: 5px 0 0;
+      font-size: 11px;
+      color: var(--text-400);
+    }
+
+    .list-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .scroll-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      max-height: 310px;
+      padding-right: 4px;
+    }
+
+    /* Queue Items */
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(30, 41, 59, 0.95);
+      background: rgba(9, 11, 16, 0.65);
+      color: var(--text-300);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .queue-item:hover { border-color: var(--border-700); }
+    .queue-item.is-live {
+      background: rgba(37, 99, 235, 0.16);
+      border-color: rgba(59, 130, 246, 0.55);
+      color: #ffffff;
+    }
+
+    .queue-text {
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .live-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.22);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    /* Ticker Item Cards */
+    .ticker-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      background: rgba(9, 11, 16, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: opacity 0.15s ease;
+    }
+    .ticker-card.is-muted {
+      opacity: 0.58;
+      border-color: rgba(30, 41, 59, 0.7);
+    }
+
+    .ticker-card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ticker-inline-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 4px 8px;
+      color: var(--text-100);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .ticker-inline-input:focus {
+      background: var(--bg-900);
+      border-color: var(--border-700);
+    }
+
+    .ticker-card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: 24px;
+    }
+
+    /* Sub-cards inside Appearance */
+    .sub-box {
+      background: rgba(9, 11, 16, 0.72);
+      border: 1px solid var(--border-800);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .four-col {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue-500);
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue-600);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 7px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px;
+    }
+
+    .theme-btn {
+      padding: 7px 6px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: filter 0.15s ease;
+    }
+    .theme-btn:hover { filter: brightness(1.15); }
+
+    .empty-state {
+      font-size: 12px;
+      color: var(--text-500);
+      text-align: center;
+      padding: 24px 12px;
+      border: 1px dashed var(--border-800);
+      border-radius: 12px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.76);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: var(--bg-900);
+      border: 1px solid var(--border-700);
+      border-radius: 18px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-300);
+      line-height: 1.5;
+    }
+
+    code {
+      background: var(--bg-800);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #93c5fd;
+    }
+
+    /* Toast Container */
+    #toastContainer {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(23, 29, 39, 0.96);
+      border: 1px solid var(--border-700);
+      color: var(--text-100);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .text-link {
+      background: none;
+      border: none;
+      color: var(--text-400);
+      font-size: 11px;
+      text-decoration: underline;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .text-link:hover { color: #ffffff; }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- DISPLAY-ONLY MODE CONTAINER (Activated via ?mode=display for OBS/TV)  -->
+  <!-- ===================================================================== -->
+  <div id="displayOnlyRoot" class="hidden">
+    <div id="displayHoverControls">
+      <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;padding:0 6px;">Output BG:</span>
+      <button onclick="setDisplayBg('transparent')" class="btn btn-xs btn-secondary">Transparent</button>
+      <button onclick="setDisplayBg('#000000')" class="btn btn-xs" style="background:#000;border-color:#334155;color:#e2e8f0;">Black</button>
+      <button onclick="setDisplayBg('#00FF00')" class="btn btn-xs" style="background:#00FF00;color:#000;font-weight:700;">Green</button>
+      <button onclick="setDisplayBg('#0000FF')" class="btn btn-xs" style="background:#0000FF;color:#fff;font-weight:700;">Blue</button>
+      <div style="width:1px;height:18px;background:#334155;margin:0 2px;"></div>
+      <button onclick="toggleDisplayFullscreen()" class="btn btn-xs btn-blue-solid">Fullscreen</button>
+    </div>
+
+    <!-- Edge-to-Edge Lower-Third Bar -->
+    <div id="externalLowerThirdContainer"></div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTROL STUDIO UI (100% OFFLINE)                                 -->
+  <!-- ===================================================================== -->
+  <div id="studioRoot">
+
+    <!-- Top Studio Header -->
+    <header class="studio-header">
+      <div class="header-inner">
+        <!-- Brand & Live Status -->
+        <div class="brand-group">
+          <div class="brand-icon">
+            <svg width="20" height="20" fill="none" stroke="#ffffff" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <h1 class="brand-title">Lower-Third Studio</h1>
+              <span id="liveStatusPill" class="pill pill-live">
+                <span class="dot dot-pulse"></span>
+                ON AIR
+              </span>
+              <span class="pill pill-offline" title="Works 100% offline with zero internet required">
+                OFFLINE READY
+              </span>
+            </div>
+            <p class="brand-sub">Full-Width External Display &amp; Overlay Control Deck</p>
+          </div>
+        </div>
+
+        <!-- Primary Studio Actions -->
+        <div class="actions-row">
+          <!-- Show / Hide Broadcast Toggle -->
+          <button id="toggleVisibilityBtn" onclick="toggleVisibility()" class="btn btn-danger-soft">
+            <svg id="visIconShow" class="hidden" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            <svg id="visIconHide" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+            <span id="visBtnLabel">Hide Lower-Third</span>
+          </button>
+
+          <!-- Offline Backup Export / Import -->
+          <button onclick="exportPresetsOffline()" title="Save presets &amp; ticker to a local JSON file" class="btn btn-secondary btn-sm">
+            Save Backup
+          </button>
+          <button onclick="document.getElementById('importFileInput').click()" title="Load presets &amp; ticker from a local JSON file" class="btn btn-secondary btn-sm">
+            Load Backup
+          </button>
+          <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="importPresetsOffline(event)" />
+
+          <!-- Setup Guide Button -->
+          <button onclick="openGuideModal()" class="btn btn-secondary">
+            <svg width="16" height="16" fill="none" stroke="#60a5fa" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Display / Holyrics Tip</span>
+          </button>
+
+          <!-- Launch Bottom Strip Window (Full-Width Slim Bar) -->
+          <button onclick="openExternalDisplay('strip')" class="btn btn-primary">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16h16M4 20h16M10 4h4m-2 0v8"/></svg>
+            Launch Bottom Strip
+          </button>
+
+          <!-- Launch Full Overlay Window -->
+          <button onclick="openExternalDisplay('overlay')" class="btn btn-secondary">
+            <svg width="16" height="16" fill="none" stroke="#34d399" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            Launch Full Overlay
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="studio-main">
+
+      <!-- ================================================================= -->
+      <!-- TOP SECTION: LIVE 16:9 PREVIEW MONITOR (EDGE-TO-EDGE 1920x1080)   -->
+      <!-- ================================================================= -->
+      <section class="card">
+        <div class="monitor-header">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="monitor-label">Program Monitor (1920×1080 Edge-to-Edge)</span>
+            <span id="extSyncBadge" class="pill pill-offline hidden">
+              <span class="dot" style="background:#60a5fa;"></span>
+              External Display Synced
+            </span>
+          </div>
+
+          <!-- Background Simulator Controls -->
+          <div class="bg-switcher">
+            <button onclick="setPreviewBg('dark')" data-bg="dark" class="preview-bg-btn">Dark Stage</button>
+            <button onclick="setPreviewBg('transparent')" data-bg="transparent" class="preview-bg-btn">Transparent Grid</button>
+            <button onclick="setPreviewBg('green')" data-bg="green" class="preview-bg-btn">Chroma Green</button>
+            <button onclick="setPreviewBg('blue')" data-bg="blue" class="preview-bg-btn">Chroma Blue</button>
+          </div>
+        </div>
+
+        <!-- 16:9 Stage Viewport Wrapper -->
+        <div id="previewCanvas">
+          <!-- True 1920x1080 Virtual Stage scaled proportionally -->
+          <div id="virtualStage">
+            <div id="previewLowerThirdContainer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- CONTROL DECK: 3-COLUMN RESPONSIVE GRID                            -->
+      <!-- ================================================================= -->
+      <section class="control-grid">
+
+        <!-- COLUMN 1: "UP NEXT" EDITOR & PRESET QUEUE -->
+        <div class="card panel">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="panel-dot" style="background:var(--amber-400);"></span>
+              <h2 class="panel-title">"UP NEXT" Control</h2>
+            </div>
+            <span style="font-size:11px;color:var(--text-400);">Bottom-Left Static Box</span>
+          </div>
+
+          <!-- Single Editable UP NEXT Text Input -->
+          <div>
+            <label for="upNextTextInput" class="field-label">Static "UP NEXT" Text (Live)</label>
+            <div class="input-row">
+              <input id="upNextTextInput" type="text" placeholder="e.g. UP NEXT" class="text-input" />
+              <button onclick="saveCurrentToQueue()" title="Save to Preset Queue" class="btn btn-secondary btn-sm">+ Queue</button>
+            </div>
+            <p class="helper-text">Updates live as you type. Displays as a single crisp line at the bottom-left.</p>
+          </div>
+
+          <!-- Quick-Save Preset Queue -->
+          <div style="flex:1;display:flex;flex-direction:column;">
+            <div class="list-meta">
+              <span style="font-size:12px;font-weight:600;color:var(--text-300);">Quick-Preset Queue (Click to Push Live)</span>
+              <span id="queueCountBadge" class="mono" style="font-size:11px;color:var(--text-400);">0 items</span>
+            </div>
+
+            <div class="input-row" style="margin-bottom:10px;">
+              <input id="newQueueItemInput" type="text" placeholder="Add upcoming label to queue..." class="text-input" style="padding:8px 11px;font-size:12px;" />
+              <button onclick="addQueueItem()" class="btn btn-blue-soft btn-sm">Add</button>
+            </div>
+
+            <div id="upNextQueueList" class="scroll-list"></div>
+          </div>
+        </div>
+
+        <!-- COLUMN 2: TICKER CONTENT EDITOR -->
+        <div class="card panel">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="panel-dot" style="background:var(--blue-500);"></span>
+              <h2 class="panel-title">News Ticker Feed</h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:11px;color:var(--text-400);">Divider:</span>
+              <select id="dividerSelect" class="select-input">
+                <option value="•">• (Dot)</option>
+                <option value="///">/// (Slash)</option>
+                <option value="|">| (Pipe)</option>
+                <option value="★">★ (Star)</option>
+                <option value="—">— (Dash)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Add New Ticker Announcement -->
+          <div class="input-row">
+            <input id="newTickerInput" type="text" placeholder="Type a new scrolling announcement..." class="text-input" />
+            <button onclick="addTickerItem()" class="btn btn-blue-solid">Add</button>
+          </div>
+
+          <!-- Ticker Items List -->
+          <div style="flex:1;display:flex;flex-direction:column;">
+            <div class="list-meta">
+              <span style="font-size:12px;font-weight:600;color:var(--text-300);">Active &amp; Queued Announcements</span>
+              <span id="tickerActiveCount" class="mono" style="font-size:11px;color:var(--emerald-400);">0 active</span>
+            </div>
+            <div id="tickerItemsList" class="scroll-list"></div>
+          </div>
+        </div>
+
+        <!-- COLUMN 3: APPEARANCE & MOTION CONTROLS -->
+        <div class="card panel">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="panel-dot" style="background:var(--emerald-400);"></span>
+              <h2 class="panel-title">Appearance &amp; Motion</h2>
+            </div>
+            <button onclick="resetStylesToDefault()" class="text-link">Reset Styles</button>
+          </div>
+
+          <!-- Scroll Speed & Pause -->
+          <div class="sub-box" style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <label for="speedSlider" style="font-size:12px;font-weight:600;color:var(--text-300);">Scroll Speed</label>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="speedValueLabel" class="mono" style="font-size:12px;color:#60a5fa;">50%</span>
+                <button id="pauseTickerBtn" onclick="togglePause()" class="btn btn-secondary btn-xs">
+                  <span id="pauseIcon">⏸</span>
+                  <span id="pauseLabel">Pause</span>
+                </button>
+              </div>
+            </div>
+            <input id="speedSlider" type="range" min="10" max="100" value="50" />
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-500);text-transform:uppercase;letter-spacing:0.06em;">
+              <span>Slow</span>
+              <span>Medium</span>
+              <span>Fast</span>
+            </div>
+          </div>
+
+          <!-- Dimensions & Opacity -->
+          <div class="two-col">
+            <!-- UP NEXT Font Size (Default 100px) -->
+            <div class="sub-box" style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:4px;">
+                <span style="color:var(--text-300);font-weight:500;">UP NEXT Font</span>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <input id="upNextFontNum" type="number" min="36" max="160" value="100" class="num-input" />
+                  <span class="mono" style="font-size:10px;color:var(--text-400);">px</span>
+                </div>
+              </div>
+              <input id="upNextFontSlider" type="range" min="36" max="160" value="100" />
+            </div>
+
+            <!-- Ticker Font Size (Default 56px) -->
+            <div class="sub-box" style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:4px;">
+                <span style="color:var(--text-300);font-weight:500;">Ticker Font</span>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <input id="tickerFontNum" type="number" min="24" max="100" value="56" class="num-input" />
+                  <span class="mono" style="font-size:10px;color:var(--text-400);">px</span>
+                </div>
+              </div>
+              <input id="tickerFontSlider" type="range" min="24" max="100" value="56" />
+            </div>
+
+            <!-- Bar Opacity -->
+            <div class="sub-box" style="grid-column:span 2;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <span style="color:var(--text-300);font-weight:500;">Bar Opacity</span>
+                <span id="opacityVal" class="mono" style="color:var(--text-400);">95%</span>
+              </div>
+              <input id="opacitySlider" type="range" min="30" max="100" value="95" />
+            </div>
+          </div>
+
+          <!-- Color Pickers -->
+          <div class="two-col">
+            <div class="sub-box color-row">
+              <div>
+                <div style="font-size:12px;font-weight:600;color:var(--text-200);">Badge BG</div>
+                <div id="badgeBgHex" class="mono" style="font-size:10px;color:var(--text-400);">#DC2626</div>
+              </div>
+              <input id="badgeBgColor" type="color" value="#dc2626" />
+            </div>
+
+            <div class="sub-box color-row">
+              <div>
+                <div style="font-size:12px;font-weight:600;color:var(--text-200);">Badge Text</div>
+                <div id="badgeTextHex" class="mono" style="font-size:10px;color:var(--text-400);">#FFFFFF</div>
+              </div>
+              <input id="badgeTextColor" type="color" value="#ffffff" />
+            </div>
+
+            <div class="sub-box color-row">
+              <div>
+                <div style="font-size:12px;font-weight:600;color:var(--text-200);">Ticker BG</div>
+                <div id="tickerBgHex" class="mono" style="font-size:10px;color:var(--text-400);">#0F172A</div>
+              </div>
+              <input id="tickerBgColor" type="color" value="#0f172a" />
+            </div>
+
+            <div class="sub-box color-row">
+              <div>
+                <div style="font-size:12px;font-weight:600;color:var(--text-200);">Ticker Text</div>
+                <div id="tickerTextHex" class="mono" style="font-size:10px;color:var(--text-400);">#F8FAFC</div>
+              </div>
+              <input id="tickerTextColor" type="color" value="#f8fafc" />
+            </div>
+          </div>
+
+          <!-- Quick Color Themes -->
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-400);">Quick Broadcast Themes</span>
+            <div class="four-col">
+              <button onclick="applyTheme('#dc2626', '#ffffff', '#0f172a', '#f8fafc')" class="theme-btn" style="background:rgba(220,38,38,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);">News Red</button>
+              <button onclick="applyTheme('#2563eb', '#ffffff', '#090d16', '#f1f5f9')" class="theme-btn" style="background:rgba(37,99,235,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);">Royal Blue</button>
+              <button onclick="applyTheme('#d97706', '#0f172a', '#111827', '#fef3c7')" class="theme-btn" style="background:rgba(217,119,6,0.2);color:#fcd34d;border:1px solid rgba(245,158,11,0.35);">Gold</button>
+              <button onclick="applyTheme('#059669', '#ffffff', '#06141b', '#ecfdf5')" class="theme-btn" style="background:rgba(5,150,105,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35);">Emerald</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- EXTERNAL DISPLAY / HOLYRICS & OFFLINE TIP MODAL                       -->
+  <!-- ===================================================================== -->
+  <div id="guideModal" class="modal-backdrop hidden" onclick="if(event.target === this) closeGuideModal()">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-800);padding-bottom:12px;">
+        <h3 style="margin:0;font-size:17px;font-weight:700;color:#ffffff;">Offline &amp; External Display / Holyrics Setup</h3>
+        <button onclick="closeGuideModal()" class="icon-btn">
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="sub-box">
+        <h4 style="margin:0;font-size:14px;font-weight:700;color:#93c5fd;">100% Offline Ready</h4>
+        <ol class="modal-list">
+          <li>Save this single file (<code>broadcast-ticker-studio.html</code>) anywhere on your PC and double-click it to open in Chrome, Edge, or Firefox — <strong style="color:#fff;">no internet connection is needed</strong>.</li>
+          <li>All your settings, presets, and ticker messages auto-save locally in your browser. Use <strong style="color:#fff;">Save Backup / Load Backup</strong> to transfer presets between computers offline.</li>
+        </ol>
+      </div>
+
+      <div class="sub-box">
+        <h4 style="margin:0;font-size:14px;font-weight:700;color:#60a5fa;">Option A: Bottom Strip Window (Alongside Holyrics)</h4>
+        <ol class="modal-list">
+          <li>Click <strong style="color:#fff;">Launch Bottom Strip</strong>. It opens a full-width, edge-to-edge slim ticker bar sized strictly to your bar height.</li>
+          <li>Drag it to the bottom of your extended TV or LED screen so it spans the full horizontal length.</li>
+          <li>Pin it above Holyrics using <strong style="color:#fff;">Windows PowerToys Always on Top</strong> (<code>Win + Ctrl + T</code>), or reserve the bottom margin in Holyrics display settings so lyrics never overlap the ticker.</li>
+        </ol>
+      </div>
+
+      <div class="sub-box">
+        <h4 style="margin:0;font-size:14px;font-weight:700;color:#34d399;">Option B: Full Overlay Window (OBS / vMix / Chroma Key)</h4>
+        <ol class="modal-list">
+          <li>Click <strong style="color:#fff;">Launch Full Overlay</strong> for a full-screen window with selectable <strong style="color:#fff;">Transparent</strong>, <strong style="color:#fff;">Chroma Green (#00FF00)</strong>, <strong style="color:#fff;">Chroma Blue (#0000FF)</strong>, or <strong style="color:#fff;">Black</strong> backgrounds.</li>
+          <li>Or load this local HTML file directly in OBS Browser Source with <code>?mode=display</code> appended to the URL.</li>
+        </ol>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button onclick="closeGuideModal()" class="btn btn-blue-solid">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 100% OFFLINE APPLICATION LOGIC & REAL-TIME SYNC ENGINE                -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. STATE MANAGEMENT & DEFAULTS
+    // =========================================================================
+    const STORAGE_KEY = 'broadcast_ticker_studio_offline_v3';
+    const CHANNEL_NAME = 'broadcast_ticker_sync_channel';
+
+    const DEFAULT_STATE = {
+      visible: true,
+      paused: false,
+      previewBg: 'dark', // 'dark' | 'transparent' | 'green' | 'blue'
+      upNextText: 'UP NEXT',
+      upNextQueue: [
+        'UP NEXT',
+        'COMING UP',
+        'ANNOUNCEMENTS',
+        'SPECIAL SEGMENT',
+        'CLOSING REMARKS'
+      ],
+      divider: '•',
+      tickerItems: [
+        { id: 't1', text: 'Welcome! Stay tuned for upcoming announcements and live updates.', active: true },
+        { id: 't2', text: 'Midweek Service holds this Wednesday at 6:00 PM in the Main Auditorium.', active: true },
+        { id: 't3', text: 'Youth Fellowship Hangout: Saturday at 4:00 PM — Invite a friend!', active: true }
+      ],
+      style: {
+        speed: 50,            // 10 (slow) to 100 (fast)
+        upNextFontSize: 100,  // px (100px default)
+        tickerFontSize: 56,   // px
+        opacity: 95,          // %
+        badgeBg: '#dc2626',
+        badgeText: '#ffffff',
+        tickerBg: '#0f172a',
+        tickerText: '#f8fafc'
+      }
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const isDisplayMode = urlParams.get('mode') === 'display';
+
+    let state = loadState();
+    let externalWindow = null;
+    let broadcastChannel = null;
+
+    // Initialize BroadcastChannel for zero-latency cross-window sync (works offline)
+    try {
+      if ('BroadcastChannel' in window) {
+        broadcastChannel = new BroadcastChannel(CHANNEL_NAME);
+        broadcastChannel.onmessage = (event) => {
+          if (!event.data) return;
+          if (event.data.type === 'STATE_UPDATE' && event.data.payload) {
+            state = mergeWithDefaults(event.data.payload);
+            if (isDisplayMode) {
+              renderLowerThird('externalLowerThirdContainer');
+            } else {
+              renderStudioUI();
+              renderLowerThird('previewLowerThirdContainer');
+            }
+          } else if (event.data.type === 'REQUEST_STATE' && !isDisplayMode) {
+            broadcastState();
+          }
+        };
+      }
+    } catch (err) {
+      console.warn('BroadcastChannel unavailable; using postMessage & localStorage:', err);
+    }
+
+    // Fallback sync via localStorage storage events (works offline across tabs)
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          state = mergeWithDefaults(JSON.parse(e.newValue));
+          if (isDisplayMode) {
+            renderLowerThird('externalLowerThirdContainer');
+          } else {
+            renderStudioUI();
+            renderLowerThird('previewLowerThirdContainer');
+          }
+        } catch (err) {
+          console.error('Storage sync parse error:', err);
+        }
+      }
+    });
+
+    function mergeWithDefaults(parsed) {
+      const safe = parsed && typeof parsed === 'object' ? parsed : {};
+      return {
+        ...DEFAULT_STATE,
+        ...safe,
+        upNextQueue: Array.isArray(safe.upNextQueue) ? safe.upNextQueue : [...DEFAULT_STATE.upNextQueue],
+        tickerItems: Array.isArray(safe.tickerItems) ? safe.tickerItems : DEFAULT_STATE.tickerItems.map(i => ({ ...i })),
+        style: {
+          ...DEFAULT_STATE.style,
+          ...(safe.style || {})
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return mergeWithDefaults(JSON.parse(saved));
+      } catch (err) {
+        console.warn('Could not load saved state:', err);
+      }
+      return mergeWithDefaults({});
+    }
+
+    function broadcastState() {
+      if (broadcastChannel) {
+        try {
+          broadcastChannel.postMessage({ type: 'STATE_UPDATE', payload: state });
+        } catch (err) {
+          console.warn('BroadcastChannel post failed:', err);
+        }
+      }
+      if (externalWindow && !externalWindow.closed) {
+        try {
+          externalWindow.postMessage({ type: 'STATE_UPDATE', payload: state }, '*');
+        } catch (err) {
+          console.warn('postMessage to external window failed:', err);
+        }
+      }
+    }
+
+    function saveAndSync(skipStudioRerender = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('localStorage save failed:', err);
+      }
+
+      if (!isDisplayMode) {
+        if (!skipStudioRerender) renderStudioUI();
+        renderLowerThird('previewLowerThirdContainer');
+      } else {
+        renderLowerThird('externalLowerThirdContainer');
+      }
+
+      broadcastState();
+      updateExtSyncBadge();
+    }
+
+    function updateExtSyncBadge() {
+      const badge = document.getElementById('extSyncBadge');
+      if (!badge) return;
+      if (externalWindow && !externalWindow.closed) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    setInterval(updateExtSyncBadge, 2000);
+
+    // =========================================================================
+    // 2. EDGE-TO-EDGE LOWER-THIRD RENDERER (GUARANTEED FULL HORIZONTAL FILL)
+    // =========================================================================
+    function hexToRgba(hex, opacityPercent) {
+      const clean = (hex || '#000000').replace('#', '');
+      const normalized = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const bigint = parseInt(normalized, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${opacityPercent / 100})`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function computeBarHeight(style) {
+      const maxFont = Math.max(Number(style.upNextFontSize) || 100, Number(style.tickerFontSize) || 56);
+      return Math.round(maxFont * 1.28);
+    }
+
+    function buildLowerThirdHTML(s) {
+      const activeItems = (s.tickerItems || []).filter(i => i.active && i.text.trim() !== '');
+      const dividerHtml = `<span style="opacity:0.55; margin: 0 0.85em; font-weight:700;">${escapeHtml(s.divider || '•')}</span>`;
+
+      let baseUnit = '';
+      let baseChars = 0;
+
+      if (activeItems.length === 0) {
+        baseUnit = `<span style="opacity:0.65; font-style:italic; white-space:nowrap;">No active ticker announcements</span>${dividerHtml}`;
+        baseChars = 36;
+      } else {
+        baseUnit = activeItems
+          .map(item => `<span style="white-space:nowrap;">${escapeHtml(item.text)}</span>`)
+          .join(dividerHtml) + dividerHtml;
+        baseChars = activeItems.reduce((acc, i) => acc + i.text.length + 6, 0);
+      }
+
+      // Repeat the base unit so each marquee half ALWAYS exceeds full screen width
+      // even when there is only a single short announcement.
+      const repeatCount = Math.max(1, Math.ceil(180 / Math.max(baseChars, 1)));
+      const filledHalfContent = baseUnit.repeat(repeatCount);
+      const halfChars = baseChars * repeatCount;
+
+      const speedFactor = Math.max(0.25, (115 - s.style.speed) / 50);
+      const durationSec = Math.max(8, Math.round(halfChars * 0.22 * speedFactor * 10) / 10);
+
+      const badgeBgRgba = hexToRgba(s.style.badgeBg, Math.min(100, s.style.opacity + 5));
+      const tickerBgRgba = hexToRgba(s.style.tickerBg, s.style.opacity);
+      const barHeight = computeBarHeight(s.style);
+
+      return `
+        <div class="lower-third-wrapper ${s.visible ? '' : 'is-hidden'}" style="height:${barHeight}px;">
+          <!-- BOTTOM-LEFT STATIC "UP NEXT" BOX (Single Line, Default 100px) -->
+          <div class="upnext-badge" style="background:${badgeBgRgba}; color:${s.style.badgeText};">
+            <span class="upnext-text" style="font-size:${s.style.upNextFontSize}px;">
+              ${escapeHtml(s.upNextText || 'UP NEXT')}
+            </span>
+          </div>
+
+          <!-- FULL-WIDTH SCROLLING NEWS TICKER -->
+          <div class="ticker-viewport" style="background:${tickerBgRgba}; color:${s.style.tickerText}; font-size:${s.style.tickerFontSize}px;">
+            <div class="ticker-edge-left" style="background:linear-gradient(to right, ${tickerBgRgba}, transparent);"></div>
+            <div class="ticker-track ${s.paused ? 'paused' : ''}" style="--ticker-duration:${durationSec}s;">
+              <div class="ticker-half">${filledHalfContent}</div>
+              <div class="ticker-half" aria-hidden="true">${filledHalfContent}</div>
+            </div>
+            <div class="ticker-edge-right" style="background:linear-gradient(to left, ${tickerBgRgba}, transparent);"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLowerThird(containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = buildLowerThirdHTML(state);
+    }
+
+    // Scale 1920px virtual stage strictly by width so it fills 100% edge-to-edge with zero side gaps
+    function updateVirtualStageScale() {
+      const canvas = document.getElementById('previewCanvas');
+      const stage = document.getElementById('virtualStage');
+      if (!canvas || !stage) return;
+      const scale = canvas.clientWidth / 1920;
+      stage.style.transform = `scale(${scale})`;
+    }
+
+    // =========================================================================
+    // 3. STUDIO UI RENDERING & CONTROLS
+    // =========================================================================
+    function renderStudioUI() {
+      const pill = document.getElementById('liveStatusPill');
+      const visBtn = document.getElementById('toggleVisibilityBtn');
+      const visIconShow = document.getElementById('visIconShow');
+      const visIconHide = document.getElementById('visIconHide');
+      const visBtnLabel = document.getElementById('visBtnLabel');
+
+      if (state.visible) {
+        pill.className = 'pill pill-live';
+        pill.innerHTML = '<span class="dot dot-pulse"></span> ON AIR';
+        visBtn.className = 'btn btn-danger-soft';
+        visIconShow.classList.add('hidden');
+        visIconHide.classList.remove('hidden');
+        visBtnLabel.textContent = 'Hide Lower-Third';
+      } else {
+        pill.className = 'pill pill-hidden';
+        pill.innerHTML = '<span class="dot" style="background:#64748b;"></span> HIDDEN';
+        visBtn.className = 'btn btn-emerald-soft';
+        visIconShow.classList.remove('hidden');
+        visIconHide.classList.add('hidden');
+        visBtnLabel.textContent = 'Show Lower-Third';
+      }
+
+      applyPreviewBgUI();
+
+      const upNextEl = document.getElementById('upNextTextInput');
+      if (document.activeElement !== upNextEl) upNextEl.value = state.upNextText;
+
+      renderQueueList();
+      document.getElementById('dividerSelect').value = state.divider;
+      renderTickerItemsList();
+
+      document.getElementById('speedSlider').value = state.style.speed;
+      document.getElementById('speedValueLabel').textContent = `${state.style.speed}%`;
+      document.getElementById('pauseIcon').textContent = state.paused ? '▶' : '⏸';
+      document.getElementById('pauseLabel').textContent = state.paused ? 'Resume' : 'Pause';
+
+      document.getElementById('upNextFontSlider').value = state.style.upNextFontSize;
+      const upNextNum = document.getElementById('upNextFontNum');
+      if (document.activeElement !== upNextNum) upNextNum.value = state.style.upNextFontSize;
+
+      document.getElementById('tickerFontSlider').value = state.style.tickerFontSize;
+      const tickerNum = document.getElementById('tickerFontNum');
+      if (document.activeElement !== tickerNum) tickerNum.value = state.style.tickerFontSize;
+
+      document.getElementById('opacitySlider').value = state.style.opacity;
+      document.getElementById('opacityVal').textContent = `${state.style.opacity}%`;
+
+      document.getElementById('badgeBgColor').value = state.style.badgeBg;
+      document.getElementById('badgeBgHex').textContent = state.style.badgeBg.toUpperCase();
+      document.getElementById('badgeTextColor').value = state.style.badgeText;
+      document.getElementById('badgeTextHex').textContent = state.style.badgeText.toUpperCase();
+      document.getElementById('tickerBgColor').value = state.style.tickerBg;
+      document.getElementById('tickerBgHex').textContent = state.style.tickerBg.toUpperCase();
+      document.getElementById('tickerTextColor').value = state.style.tickerText;
+      document.getElementById('tickerTextHex').textContent = state.style.tickerText.toUpperCase();
+    }
+
+    function applyPreviewBgUI() {
+      const canvas = document.getElementById('previewCanvas');
+      if (!canvas) return;
+      canvas.classList.remove('bg-checkerboard');
+      canvas.style.backgroundColor = '';
+
+      if (state.previewBg === 'dark') {
+        canvas.style.backgroundColor = '#07090e';
+      } else if (state.previewBg === 'green') {
+        canvas.style.backgroundColor = '#00FF00';
+      } else if (state.previewBg === 'blue') {
+        canvas.style.backgroundColor = '#0000FF';
+      } else {
+        canvas.classList.add('bg-checkerboard');
+      }
+
+      document.querySelectorAll('.preview-bg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.bg === state.previewBg);
+      });
+    }
+
+    function setPreviewBg(bg) {
+      state.previewBg = bg;
+      saveAndSync();
+    }
+
+    function toggleVisibility() {
+      state.visible = !state.visible;
+      saveAndSync();
+      showToast(state.visible ? 'Lower-Third is now ON AIR' : 'Lower-Third hidden');
+    }
+
+    function togglePause() {
+      state.paused = !state.paused;
+      saveAndSync();
+      showToast(state.paused ? 'Ticker paused' : 'Ticker resumed');
+    }
+
+    // =========================================================================
+    // 4. UP NEXT QUEUE MANAGEMENT
+    // =========================================================================
+    function renderQueueList() {
+      const list = document.getElementById('upNextQueueList');
+      const countBadge = document.getElementById('queueCountBadge');
+      if (!list) return;
+
+      countBadge.textContent = `${state.upNextQueue.length} item${state.upNextQueue.length === 1 ? '' : 's'}`;
+
+      if (state.upNextQueue.length === 0) {
+        list.innerHTML = '<div class="empty-state">No presets saved yet. Add one above.</div>';
+        return;
+      }
+
+      list.innerHTML = state.upNextQueue.map((item, idx) => {
+        const isLive = item === state.upNextText;
+        return `
+          <div class="queue-item ${isLive ? 'is-live' : ''}" onclick="pushQueueItemLive(${idx})">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="dot" style="background:${isLive ? '#60a5fa' : '#475569'};flex-shrink:0;"></span>
+              <span class="queue-text">${escapeHtml(item)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+              ${isLive ? '<span class="live-tag">LIVE</span>' : ''}
+              <button onclick="event.stopPropagation(); deleteQueueItem(${idx})" title="Remove" class="icon-btn danger">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function pushQueueItemLive(idx) {
+      const text = state.upNextQueue[idx];
+      if (!text) return;
+      state.upNextText = text;
+      saveAndSync();
+      showToast(`Pushed live: "${text}"`);
+    }
+
+    function saveCurrentToQueue() {
+      const text = state.upNextText.trim();
+      if (!text) return showToast('Enter an "UP NEXT" text first.');
+      if (!state.upNextQueue.includes(text)) {
+        state.upNextQueue.unshift(text);
+        saveAndSync();
+        showToast('Saved to Preset Queue');
+      } else {
+        showToast('Already in Preset Queue');
+      }
+    }
+
+    function addQueueItem() {
+      const input = document.getElementById('newQueueItemInput');
+      const text = (input.value || '').trim();
+      if (!text) return;
+      if (!state.upNextQueue.includes(text)) {
+        state.upNextQueue.push(text);
+        input.value = '';
+        saveAndSync();
+        showToast(`Added "${text}" to queue`);
+      } else {
+        showToast('Preset already exists in queue');
+      }
+    }
+
+    function deleteQueueItem(idx) {
+      state.upNextQueue.splice(idx, 1);
+      saveAndSync();
+    }
+
+    // =========================================================================
+    // 5. TICKER ITEMS MANAGEMENT
+    // =========================================================================
+    function renderTickerItemsList() {
+      const list = document.getElementById('tickerItemsList');
+      const countEl = document.getElementById('tickerActiveCount');
+      if (!list) return;
+
+      const activeCount = state.tickerItems.filter(i => i.active).length;
+      countEl.textContent = `${activeCount} active`;
+
+      if (state.tickerItems.length === 0) {
+        list.innerHTML = '<div class="empty-state">No ticker announcements yet. Add one above.</div>';
+        return;
+      }
+
+      list.innerHTML = state.tickerItems.map((item, idx) => `
+        <div class="ticker-card ${item.active ? '' : 'is-muted'}">
+          <div class="ticker-card-top">
+            <input type="checkbox" ${item.active ? 'checked' : ''} onchange="toggleTickerItem('${item.id}')" title="Toggle on air" />
+            <input type="text" value="${escapeHtml(item.text)}"
+                   oninput="updateTickerItemText('${item.id}', this.value)"
+                   class="ticker-inline-input" />
+          </div>
+          <div class="ticker-card-bottom">
+            <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:${item.active ? '#34d399' : '#64748b'};">
+              ${item.active ? 'Active' : 'Muted'}
+            </span>
+            <div style="display:flex;align-items:center;gap:2px;">
+              <button onclick="moveTickerItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move Up" class="icon-btn">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+              </button>
+              <button onclick="moveTickerItem(${idx}, 1)" ${idx === state.tickerItems.length - 1 ? 'disabled' : ''} title="Move Down" class="icon-btn">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <button onclick="deleteTickerItem('${item.id}')" title="Delete" class="icon-btn danger">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addTickerItem() {
+      const input = document.getElementById('newTickerInput');
+      const text = (input.value || '').trim();
+      if (!text) return;
+      state.tickerItems.push({
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text,
+        active: true
+      });
+      input.value = '';
+      saveAndSync();
+      showToast('Announcement added to ticker');
+    }
+
+    function toggleTickerItem(id) {
+      const item = state.tickerItems.find(i => i.id === id);
+      if (item) {
+        item.active = !item.active;
+        saveAndSync();
+      }
+    }
+
+    function updateTickerItemText(id, newText) {
+      const item = state.tickerItems.find(i => i.id === id);
+      if (item) {
+        item.text = newText;
+        saveAndSync(true);
+      }
+    }
+
+    function moveTickerItem(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.tickerItems.length) return;
+      const temp = state.tickerItems[idx];
+      state.tickerItems[idx] = state.tickerItems[target];
+      state.tickerItems[target] = temp;
+      saveAndSync();
+    }
+
+    function deleteTickerItem(id) {
+      state.tickerItems = state.tickerItems.filter(i => i.id !== id);
+      saveAndSync();
+    }
+
+    // =========================================================================
+    // 6. OFFLINE BACKUP (EXPORT / IMPORT LOCAL JSON), THEMES & MODALS
+    // =========================================================================
+    function exportPresetsOffline() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'broadcast-ticker-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Offline backup saved (broadcast-ticker-backup.json)');
+      } catch (err) {
+        showToast('Could not export backup file.');
+      }
+    }
+
+    function importPresetsOffline(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = mergeWithDefaults(parsed);
+          saveAndSync();
+          showToast('Offline backup loaded successfully!');
+        } catch (err) {
+          showToast('Invalid backup file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function applyTheme(badgeBg, badgeText, tickerBg, tickerText) {
+      state.style.badgeBg = badgeBg;
+      state.style.badgeText = badgeText;
+      state.style.tickerBg = tickerBg;
+      state.style.tickerText = tickerText;
+      saveAndSync();
+      showToast('Broadcast theme applied');
+    }
+
+    function resetStylesToDefault() {
+      state.style = { ...DEFAULT_STATE.style };
+      saveAndSync();
+      showToast('Styles reset to defaults (100px UP NEXT)');
+    }
+
+    function openGuideModal() {
+      document.getElementById('guideModal').classList.remove('hidden');
+    }
+
+    function closeGuideModal() {
+      document.getElementById('guideModal').classList.add('hidden');
+    }
+
+    function setDisplayBg(color) {
+      document.body.style.background = color;
+    }
+
+    function toggleDisplayFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => toast.classList.add('show'));
+
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 7. 100% OFFLINE FULL-WIDTH EXTERNAL DISPLAY POPUP ENGINE
+    // =========================================================================
+    function openExternalDisplay(mode = 'strip') {
+      const barHeight = computeBarHeight(state.style);
+      const isStrip = mode === 'strip';
+      const winName = isStrip ? 'BroadcastBottomStrip' : 'BroadcastFullOverlay';
+      const targetWidth = screen.width || screen.availWidth || 1920;
+      const features = isStrip
+        ? `width=${targetWidth},height=${barHeight + 4},left=0,top=${Math.max(0, (screen.availHeight || 720) - barHeight - 40)},menubar=no,toolbar=no,location=no,status=no,resizable=yes`
+        : `width=${Math.min(1920, targetWidth)},height=720,left=0,top=0,menubar=no,toolbar=no,location=no,status=no,resizable=yes`;
+
+      externalWindow = window.open('', winName, features);
+
+      if (!externalWindow) {
+        showToast('Popup blocked! Please allow popups for this file.');
+        return;
+      }
+
+      const initialBg = isStrip ? '#000000' : 'transparent';
+
+      // 100% self-contained offline display HTML (zero external CDNs, full 100vw width)
+      const displayDocHTML = [
+        '<!DOCTYPE html>',
+        '<html lang="en">',
+        '<head>',
+        '  <meta charset="UTF-8" />',
+        '  <title>' + (isStrip ? 'Bottom Strip — Broadcast Ticker' : 'Full Overlay — Broadcast Ticker') + '</title>',
+        '  <style>',
+        '    *, *::before, *::after { box-sizing: border-box; }',
+        '    html, body { margin: 0; padding: 0; width: 100%; min-width: 100%; height: 100%; overflow: hidden; background: ' + initialBg + '; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }',
+        '    body { display: flex; flex-direction: column; justify-content: flex-end; }',
+        '    #root { width: 100%; min-width: 100%; margin: 0; padding: 0; }',
+        '    .lower-third-wrapper { width: 100%; min-width: 100%; display: flex; align-items: stretch; margin: 0; padding: 0; box-shadow: 0 -6px 32px rgba(0,0,0,0.55); transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease; transform: translateY(0%); opacity: 1; }',
+        '    .lower-third-wrapper.is-hidden { transform: translateY(120%); opacity: 0; }',
+        '    .upnext-badge { flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0 32px; border-right: 1px solid rgba(255,255,255,0.16); }',
+        '    .upnext-text { font-family: "Bahnschrift Condensed", "Arial Narrow", "Roboto Condensed", "Impact", "Segoe UI", system-ui, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; line-height: 1; }',
+        '    .ticker-viewport { flex: 1 1 auto; min-width: 0; width: 100%; overflow: hidden; display: flex; align-items: center; position: relative; }',
+        '    @keyframes tickerScroll { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-50%, 0, 0); } }',
+        '    .ticker-track { display: flex; width: max-content; will-change: transform; font-weight: 600; letter-spacing: 0.02em; line-height: 1; animation: tickerScroll var(--ticker-duration, 25s) linear infinite; }',
+        '    .ticker-track.paused { animation-play-state: paused; }',
+        '    .ticker-half { display: flex; align-items: center; flex-shrink: 0; }',
+        '    .hover-bar { position: fixed; top: 8px; right: 8px; z-index: 50; opacity: 0; transition: opacity 0.25s ease; background: rgba(15, 23, 42, 0.92); border: 1px solid #334155; border-radius: 10px; padding: 6px; display: flex; align-items: center; gap: 6px; box-shadow: 0 12px 28px rgba(0,0,0,0.5); }',
+        '    body:hover .hover-bar { opacity: 1; }',
+        '    .hbtn { border: 1px solid transparent; border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; }',
+        '  </style>',
+        '</head>',
+        '<body ondblclick="fitScreenWidth()">',
+        '  <div class="hover-bar">',
+        '    <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;padding:0 4px;">BG:</span>',
+        '    <button class="hbtn" style="background:#1e293b;color:#e2e8f0;" onclick="document.body.style.background=\'transparent\'">Transparent</button>',
+        '    <button class="hbtn" style="background:#000;color:#e2e8f0;border-color:#334155;" onclick="document.body.style.background=\'#000000\'">Black</button>',
+        '    <button class="hbtn" style="background:#00FF00;color:#000;font-weight:700;" onclick="document.body.style.background=\'#00FF00\'">Green</button>',
+        '    <button class="hbtn" style="background:#0000FF;color:#fff;font-weight:700;" onclick="document.body.style.background=\'#0000FF\'">Blue</button>',
+        '    <button class="hbtn" style="background:#059669;color:#fff;font-weight:700;margin-left:2px;" onclick="fitScreenWidth()">Fit Screen Width</button>',
+        '    <button class="hbtn" style="background:#2563eb;color:#fff;font-weight:700;" onclick="if(!document.fullscreenElement){document.documentElement.requestFullscreen().catch(function(){})}else{document.exitFullscreen()}">Fullscreen</button>',
+        '  </div>',
+        '  <div id="root"></div>',
+        '  <script>',
+        '    function fitScreenWidth() {',
+        '      try {',
+        '        var w = window.screen.availWidth || window.screen.width || 1920;',
+        '        window.resizeTo(w, window.outerHeight);',
+        '      } catch (e) {}',
+        '    }',
+        '    function hexToRgba(hex, op) {',
+        '      var c = (hex || "#000000").replace("#", "");',
+        '      if (c.length === 3) c = c.split("").map(function(x){ return x + x; }).join("");',
+        '      var b = parseInt(c, 16);',
+        '      return "rgba(" + ((b >> 16) & 255) + "," + ((b >> 8) & 255) + "," + (b & 255) + "," + (op / 100) + ")";',
+        '    }',
+        '    function esc(s) {',
+        '      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");',
+        '    }',
+        '    function render(s) {',
+        '      if (!s) return;',
+        '      var active = (s.tickerItems || []).filter(function(i){ return i.active && i.text.trim() !== ""; });',
+        '      var div = \'<span style="opacity:0.55;margin:0 0.85em;font-weight:700;">\' + esc(s.divider || "•") + "</span>";',
+        '      var unit = "";',
+        '      var baseChars = 0;',
+        '      if (active.length === 0) {',
+        '        unit = \'<span style="opacity:0.65;font-style:italic;white-space:nowrap;">No active ticker announcements</span>\' + div;',
+        '        baseChars = 36;',
+        '      } else {',
+        '        unit = active.map(function(i){ return \'<span style="white-space:nowrap;">\' + esc(i.text) + "</span>"; }).join(div) + div;',
+        '        baseChars = active.reduce(function(a, i){ return a + i.text.length + 6; }, 0);',
+        '      }',
+        '      var repeatCount = Math.max(1, Math.ceil(180 / Math.max(baseChars, 1)));',
+        '      var filled = "";',
+        '      for (var r = 0; r < repeatCount; r++) filled += unit;',
+        '      var halfChars = baseChars * repeatCount;',
+        '      var speedFactor = Math.max(0.25, (115 - s.style.speed) / 50);',
+        '      var dur = Math.max(8, Math.round(halfChars * 0.22 * speedFactor * 10) / 10);',
+        '      var badgeBg = hexToRgba(s.style.badgeBg, Math.min(100, s.style.opacity + 5));',
+        '      var tickerBg = hexToRgba(s.style.tickerBg, s.style.opacity);',
+        '      var maxFont = Math.max(Number(s.style.upNextFontSize) || 100, Number(s.style.tickerFontSize) || 56);',
+        '      var barHeight = Math.round(maxFont * 1.28);',
+        '      document.getElementById("root").innerHTML =',
+        '        \'<div class="lower-third-wrapper \' + (s.visible ? "" : "is-hidden") + \'" style="height:\' + barHeight + \'px;">\' +',
+        '        \'  <div class="upnext-badge" style="background:\' + badgeBg + \';color:\' + s.style.badgeText + \';">\' +',
+        '        \'    <span class="upnext-text" style="font-size:\' + s.style.upNextFontSize + \'px;">\' + esc(s.upNextText || "UP NEXT") + "</span>" +',
+        '        "  </div>" +',
+        '        \'  <div class="ticker-viewport" style="background:\' + tickerBg + \';color:\' + s.style.tickerText + \';font-size:\' + s.style.tickerFontSize + \'px;">\' +',
+        '        \'    <div class="ticker-track \' + (s.paused ? "paused" : "") + \'" style="--ticker-duration:\' + dur + \'s;">\' +',
+        '        \'      <div class="ticker-half">\' + filled + "</div>" +',
+        '        \'      <div class="ticker-half" aria-hidden="true">\' + filled + "</div>" +',
+        '        "    </div>" +',
+        '        "  </div>" +',
+        '        "</div>";',
+        '    }',
+        '    window.addEventListener("message", function(e) {',
+        '      if (e.data && e.data.type === "STATE_UPDATE") render(e.data.payload);',
+        '    });',
+        '    try {',
+        '      if ("BroadcastChannel" in window) {',
+        '        var ch = new BroadcastChannel("' + CHANNEL_NAME + '");',
+        '        ch.onmessage = function(e) { if (e.data && e.data.type === "STATE_UPDATE") render(e.data.payload); };',
+        '        ch.postMessage({ type: "REQUEST_STATE" });',
+        '      }',
+        '    } catch (e) {}',
+        '  <\/script>',
+        '</body>',
+        '</html>'
+      ].join('\n');
+
+      externalWindow.document.open();
+      externalWindow.document.write(displayDocHTML);
+      externalWindow.document.close();
+
+      setTimeout(() => {
+        broadcastState();
+        updateExtSyncBadge();
+      }, 200);
+
+      showToast(isStrip
+        ? 'Full-width Bottom Strip opened! Drag it to the bottom of your TV/LED screen.'
+        : 'Full Overlay opened! Hover top-right to switch BG or Fullscreen.');
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function bindStudioEvents() {
+      document.getElementById('upNextTextInput').addEventListener('input', (e) => {
+        state.upNextText = e.target.value;
+        saveAndSync(true);
+        renderQueueList();
+      });
+
+      document.getElementById('newQueueItemInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addQueueItem();
+      });
+      document.getElementById('newTickerInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addTickerItem();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeGuideModal();
+      });
+
+      document.getElementById('dividerSelect').addEventListener('change', (e) => {
+        state.divider = e.target.value;
+        saveAndSync();
+      });
+
+      document.getElementById('speedSlider').addEventListener('input', (e) => {
+        state.style.speed = Number(e.target.value);
+        document.getElementById('speedValueLabel').textContent = `${state.style.speed}%`;
+        saveAndSync(true);
+      });
+
+      const updateUpNextFont = (val) => {
+        const clamped = Math.max(36, Math.min(160, Number(val) || 100));
+        state.style.upNextFontSize = clamped;
+        document.getElementById('upNextFontSlider').value = clamped;
+        document.getElementById('upNextFontNum').value = clamped;
+        saveAndSync(true);
+      };
+      document.getElementById('upNextFontSlider').addEventListener('input', (e) => updateUpNextFont(e.target.value));
+      document.getElementById('upNextFontNum').addEventListener('input', (e) => updateUpNextFont(e.target.value));
+
+      const updateTickerFont = (val) => {
+        const clamped = Math.max(24, Math.min(100, Number(val) || 56));
+        state.style.tickerFontSize = clamped;
+        document.getElementById('tickerFontSlider').value = clamped;
+        document.getElementById('tickerFontNum').value = clamped;
+        saveAndSync(true);
+      };
+      document.getElementById('tickerFontSlider').addEventListener('input', (e) => updateTickerFont(e.target.value));
+      document.getElementById('tickerFontNum').addEventListener('input', (e) => updateTickerFont(e.target.value));
+
+      document.getElementById('opacitySlider').addEventListener('input', (e) => {
+        state.style.opacity = Number(e.target.value);
+        document.getElementById('opacityVal').textContent = `${state.style.opacity}%`;
+        saveAndSync(true);
+      });
+
+      document.getElementById('badgeBgColor').addEventListener('input', (e) => {
+        state.style.badgeBg = e.target.value;
+        document.getElementById('badgeBgHex').textContent = e.target.value.toUpperCase();
+        saveAndSync(true);
+      });
+      document.getElementById('badgeTextColor').addEventListener('input', (e) => {
+        state.style.badgeText = e.target.value;
+        document.getElementById('badgeTextHex').textContent = e.target.value.toUpperCase();
+        saveAndSync(true);
+      });
+      document.getElementById('tickerBgColor').addEventListener('input', (e) => {
+        state.style.tickerBg = e.target.value;
+        document.getElementById('tickerBgHex').textContent = e.target.value.toUpperCase();
+        saveAndSync(true);
+      });
+      document.getElementById('tickerTextColor').addEventListener('input', (e) => {
+        state.style.tickerText = e.target.value;
+        document.getElementById('tickerTextHex').textContent = e.target.value.toUpperCase();
+        saveAndSync(true);
+      });
+    }
+
+    // Explicitly expose handlers on window for inline onclick attributes
+    Object.assign(window, {
+      setDisplayBg,
+      toggleDisplayFullscreen,
+      toggleVisibility,
+      exportPresetsOffline,
+      importPresetsOffline,
+      openGuideModal,
+      closeGuideModal,
+      openExternalDisplay,
+      setPreviewBg,
+      saveCurrentToQueue,
+      addQueueItem,
+      pushQueueItemLive,
+      deleteQueueItem,
+      addTickerItem,
+      toggleTickerItem,
+      updateTickerItemText,
+      moveTickerItem,
+      deleteTickerItem,
+      resetStylesToDefault,
+      togglePause,
+      applyTheme
+    });
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      if (isDisplayMode) {
+        document.getElementById('studioRoot').classList.add('hidden');
+        document.getElementById('displayOnlyRoot').classList.remove('hidden');
+        document.body.style.background = 'transparent';
+        renderLowerThird('externalLowerThirdContainer');
+        if (broadcastChannel) broadcastChannel.postMessage({ type: 'REQUEST_STATE' });
+      } else {
+        bindStudioEvents();
+        renderStudioUI();
+        renderLowerThird('previewLowerThirdContainer');
+        updateVirtualStageScale();
+        window.addEventListener('resize', updateVirtualStageScale);
+        if ('ResizeObserver' in window) {
+          new ResizeObserver(updateVirtualStageScale).observe(document.getElementById('previewCanvas'));
+        }
+      }
+    });
+  </script>
+</body>
+</html>
